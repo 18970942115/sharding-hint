@@ -1,0 +1,43 @@
+spring:
+  shardingsphere:
+    datasource:
+      name: ds0
+      ds0:
+        type: com.zaxxer.hikari.HikariDataSource
+        driver-class-name: com.mysql.cj.jdbc.Driver
+        jdbc-url: jdbc:mysql://localhost:3306/sharding_db_0?serverTimezone=Asia/Shanghai&useSSL=false&useUnicode=true&characterEncoding=UTF-8
+        username: root
+        password: Aa123456
+    rules:
+      sharding:
+        #分表策略
+        tables:
+          loan_contract:
+            actual-data-nodes: ds0.loan_contract_$->{0..1}
+            table-strategy:
+              hint:
+                sharding-algorithm-name: contract-hint
+            key-generate-strategy:
+              column: loan_contract_id
+              key-generator-name: snowflake
+        #详细算法
+        sharding-algorithms:
+          contract-inline:
+             type: INLINE
+             props:
+               algorithm-expression: loan_contract_$->{customer_id % 2}
+          contract-hint:
+            type: CUSTOM_HINT
+            props:
+              algorithm-class-name: root.shadingv4.MyRule
+        key-generators:
+          snowflake:
+            type: SNOWFLAKE
+    props:
+      sql-show: true # 显示SQL，便于调试
+
+  application:
+    name: shadingV4
+
+mybatis-plus:
+  mapper-locations: classpath*:/mapper/*.xml
